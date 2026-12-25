@@ -1,0 +1,53 @@
+{
+  "name": "termux-keyup",
+  "version": "1.0.0",
+  "description": "Pop Termux's soft keyboard when you click the prompt in pi or OpenCode on Android",
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "opencode",
+    "opencode-plugin",
+    "termux",
+    "android",
+    "keyboard",
+    "soft-keyboard",
+    "extension",
+    "plugin"
+  ],
+  "author": "simmorsal",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simmorsal/termux-keyup.git"
+  },
+  "homepage": "https://github.com/simmorsal/termux-keyup#readme",
+  "bugs": {
+    "url": "https://github.com/simmorsal/termux-keyup/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "files": [
+    "extensions",
+    "tui.tsx",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "echo \"no tests\" && exit 0"
+  }
+}
