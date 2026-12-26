@@ -14,13 +14,6 @@ import { Plugin } from "@opencode/plugin/tui"
  */
 
 const WINDOW_MS = 600
-let DEBUG = "boot"
-
-const strip = () => (
-  <box height={1} onMouseDown={() => arm()}>
-    <text>{DEBUG}</text>
-  </box>
-)
 
 let arm: () => void = () => {}
 
@@ -40,21 +33,6 @@ export default Plugin.define({
     }
 
     const r = context.renderer as any
-    const proto = Object.getPrototypeOf(r)
-    const fs = await import("node:fs")
-    const findComposer = (): any => {
-      let best: any = null
-      const walk = (n: any, d: number): void => {
-        if (!n || d > 10) return
-        if (n._focusable && (n._mouseListener || n._mouseListeners)) {
-          if (!best || (n._screenY ?? 0) > (best._screenY ?? 0)) best = n
-        }
-        const kids: any[] = n._childrenInLayoutOrder ?? []
-        for (const c of kids) walk(c, d + 1)
-      }
-      walk(r.root, 0)
-      return best
-    }
     const wrapFn = (fn: any): any => {
       if (typeof fn !== "function" || fn.__keyup) return fn
       const w = (e: any) => {
@@ -73,8 +51,12 @@ export default Plugin.define({
           for (const k of Object.keys(ml)) ml[k] = wrapFn(ml[k])
         }
       }
-      wrapNode(r.root)
-      wrapNode(findComposer())
+      const walk = (n: any, d: number): void => {
+        if (!n || d > 12) return
+        wrapNode(n)
+        for (const c of n._childrenInLayoutOrder ?? []) walk(c, d + 1)
+      }
+      walk(r.root, 0)
     }, 300)
 
     context.keymap.layer(() => ({
@@ -91,14 +73,6 @@ export default Plugin.define({
       ],
     }))
 
-    context.ui.slot({
-      append: "home.footer",
-      render: strip,
-    })
 
-    return context.ui.slot({
-      append: "session.composer.top",
-      render: strip,
-    })
   },
 })
