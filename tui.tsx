@@ -45,6 +45,16 @@ export default Plugin.define({
       ],
     }))
 
+    // Home screen has no session composer; its footer is the tap target there.
+    context.ui.slot({
+      append: "home.footer",
+      render: () => (
+        <box height={1} onMouseDown={() => arm()}>
+          <text>tap for keyboard</text>
+        </box>
+      ),
+    })
+
     return context.ui.slot({
       append: "session.composer.top",
       render: () => (
