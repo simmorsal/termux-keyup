@@ -43,6 +43,7 @@
   },
   "files": [
     "extensions",
+    "server.ts",
     "tui.tsx",
     "README.md",
     "CHANGELOG.md"

@@ -22,6 +22,7 @@ export default Plugin.define({
     let timer: ReturnType<typeof setTimeout> | undefined
 
     const arm = (): void => {
+      context.ui.toast.show({ message: "termux-keyup: keyboard armed" })
       context.renderer.useMouse = false
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
@@ -37,6 +38,8 @@ export default Plugin.define({
           id: "termux-keyup.arm",
           title: "Show Termux keyboard",
           bind: "ctrl+space",
+          palette: true,
+          slash: { name: "keyup" },
           run: () => arm(),
         },
       ],
@@ -46,7 +49,7 @@ export default Plugin.define({
       append: "session.composer.top",
       render: () => (
         <box height={1} onMouseDown={() => arm()}>
-          <text> </text>
+          <text>tap for keyboard</text>
         </box>
       ),
     })
