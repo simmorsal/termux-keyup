@@ -161,28 +161,6 @@ export default Plugin.define({
       )
     }, 300)
 
-    try {
-      context.keymap.layer(() => ({
-        mode: "global",
-        commands: [
-          {
-            id: "termux-keyup.arm",
-            title: "Show Termux keyboard",
-            bind: "ctrl+space",
-            palette: true,
-            slash: { name: "keyup" },
-            run: () => {
-              log("arm via keymap/palette/slash")
-              arm()
-            },
-          },
-        ],
-      }))
-      log("keymap layer registered")
-    } catch (e) {
-      log("keymap layer FAILED: " + (e as Error)?.message)
-    }
-
     log("setup done")
   },
 })

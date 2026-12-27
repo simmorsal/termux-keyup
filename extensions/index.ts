@@ -21,9 +21,6 @@
  * re-enable, which would otherwise leave tracking stuck off.
  *
  * No activity restarts, no clear-task, no Settings screen, no dialog.
- * /keyboard arms the same window.
- *
- * Debug log: ~/.pi/termux-keyboard.log
  */
 
 import { CustomEditor, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -164,12 +161,4 @@ export default function (pi: ExtensionAPI) {
     }
   });
 
-  pi.registerCommand("keyboard", {
-    description: "Show the Termux soft keyboard (click the input area or run this)",
-    handler: async () => {
-      log("/keyboard command");
-      if (!isTermux()) return;
-      arm();
-    },
-  });
 }
