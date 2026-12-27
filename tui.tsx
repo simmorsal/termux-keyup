@@ -14,7 +14,11 @@ import { appendFileSync, writeFileSync } from "node:fs"
  * only arm when the click lands in the composer's rect.
  */
 
-const WINDOW_MS = 600
+/** Tracking must be off only until the tap's up arrives (Termux then commits
+ * to showing the keyboard via its own ~500ms background timer, which does not
+ * re-check tracking). A long window makes a second tap land as a native tap,
+ * whose toggle cancels the pending show. */
+const WINDOW_MS = 250
 const LOG_FILE = "/data/data/com.termux/files/home/.opencode/termux-keyup.log"
 const LOGGING = false
 
@@ -89,8 +93,21 @@ export default Plugin.define({
         return
       }
 
-      // Nearest ancestor (or self) owning a mouse listener.
-      let owner: any = composer
+      // Region node: the composer's parent box when it is taller than the
+      // textarea — the box includes the padding rows above/below the text,
+      // and clicks there dispatch to the box, not the textarea.
+      const regionOf = (n: any): { top: number; bottom: number } => {
+        const top = n._screenY ?? n.y ?? 0
+        const h = typeof n._height === "number" ? n._height : (n.height ?? 1)
+        return { top, bottom: top + h }
+      }
+      const own = regionOf(composer)
+      const parent = composer.parent
+      const regionNode =
+        parent && regionOf(parent).bottom - regionOf(parent).top > own.bottom - own.top ? parent : composer
+
+      // Nearest ancestor (or self) of the region owning a mouse listener.
+      let owner: any = regionNode
       while (owner) {
         if (typeof owner._mouseListener === "function" || owner._mouseListeners?.down) break
         owner = owner.parent
@@ -110,17 +127,23 @@ export default Plugin.define({
       unwrapActive()
       const origDown = owner._mouseListeners?.down
       const origSingle = owner._mouseListener
-      const inComposer = (e: any): boolean => {
+      const inRegion = (e: any): boolean => {
         const c = active?.composerRef
         if (!c) return false
-        const top = (c._screenY ?? c.y ?? 0) - 2
-        return (e.y ?? -1) >= top
+        const own = regionOf(c)
+        const p = c.parent
+        const r =
+          p && regionOf(p).bottom - regionOf(p).top > own.bottom - own.top
+            ? regionOf(p)
+            : { top: own.top - 2, bottom: own.bottom + 2 }
+        const y = e.y ?? -1
+        return y >= r.top && y <= r.bottom
       }
       const wrap = (fn: any): any => {
         if (typeof fn !== "function" || fn.__keyup) return fn
         const w = (e: any) => {
-          if (e?.type === "down" && inComposer(e)) {
-            log(`composer click at y=${e.y}`)
+          if (e?.type === "down" && inRegion(e)) {
+            log(`composer-region click at y=${e.y}`)
             setTimeout(arm, 0)
           }
           return fn(e)
