@@ -1,9 +1,6 @@
 # termux-keyup
 
-pi's fullscreen TUI and OpenCode's TUI both capture the mouse by default, and
-Termux only shows its soft keyboard on tap when mouse capture is off — so on
-Android the keyboard never appears when you tap the prompt. One package, both
-agents.
+This extension/plugin will detect clicks on the text area in pi and OpenCode, and opens the keyboard. 
 
 ## Install
 
@@ -13,34 +10,11 @@ agents.
 pi install npm:termux-keyup
 ```
 
-or add `"npm:termux-keyup"` to the `packages` array in your Pi settings.
-
 **OpenCode:**
 
 ```bash
 opencode plugin add termux-keyup
 ```
-
-or add `"termux-keyup"` to the `plugins` array in `~/.config/opencode/opencode.jsonc`.
-For a local checkout without npm, symlink or copy this directory into
-`~/.opencode/plugins/` and restart OpenCode.
-
-Each harness loads only its own part: pi discovers `extensions/index.ts` by
-convention and ignores the OpenCode export; OpenCode loads the `./tui` part and
-ignores the pi extension.
-
-## Usage
-
-- **pi:** click the input area (between the ── borders). Cursor placed,
-  keyboard appears on that same tap. Clicks under ~300ms apart land in Termux
-  while tracking is off. `/keyboard` arms the window manually.
-- **OpenCode:** click the composer textarea — or the padding rows above/below
-  it inside its box. Keyboard pops ~500ms after the tap. `ctrl+space`, the
-  command palette, or `/keyup` arm it manually too (Termux's extra-keys row has
-  a CTRL key if you have no hardware keyboard).
-
-Both log to a file when enabled (`~/.pi/termux-keyboard.log` and
-`~/.opencode/termux-keyup.log`); each part has a `LOGGING` flag, off by default.
 
 ## How it works
 
@@ -65,3 +39,5 @@ keyboard, and toggle back on shortly after:
 The disable has to land *after* the tap's down-event but *before* its up: with
 tracking on at down-time the app still receives the click, and Termux's
 tap-vs-mouse decision happens at up-time.
+
+Each harness loads only its own part. pi looks for `extensions/index.ts`, and OpenCode loads `./tui`.
