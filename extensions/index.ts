@@ -31,10 +31,11 @@ const LOG_FILE = "/data/data/com.termux/files/home/.pi/termux-keyboard.log";
 /** Mirror of pi-tui's ENABLE_BUTTON_MOTION_MOUSE, inverted. */
 const DISABLE_MOUSE = "\x1b[?1000l\x1b[?1002l\x1b[?1004l\x1b[?1006l";
 const ENABLE_MOUSE = "\x1b[?1000h\x1b[?1002h\x1b[?1004h\x1b[?1006h";
-/** How long tracking stays off after a click. Termux shows the keyboard via
- * a focus listener that fires ~500ms after the tap, so tracking must still be
- * off when that lands — hence ~650ms, not less. */
-const ARM_WINDOW_MS = 300;
+/** How long tracking stays off after a click. Only needs to outlive the tap's
+ * up-event (Termux commits to showing the keyboard then, via its own ~500ms
+ * background timer); a longer window makes a rapid second tap land as a native
+ * tap, whose toggle cancels the pending show. */
+const ARM_WINDOW_MS = 250;
 /** Re-assert tracking on this cadence to recover from a late disable; stays
  * quiet while an arm window is active so it can't flip tracking on early. */
 const HEARTBEAT_MS = 600;
