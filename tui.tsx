@@ -42,7 +42,6 @@ export default Plugin.define({
 
     arm = (): void => {
       log("ARM: useMouse off for " + WINDOW_MS + "ms")
-      context.ui.toast.show({ message: "termux-keyup: keyboard armed" })
       context.renderer.useMouse = false
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
