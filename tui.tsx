@@ -36,7 +36,9 @@ export default Plugin.define({
     const wrapFn = (fn: any): any => {
       if (typeof fn !== "function" || fn.__keyup) return fn
       const w = (e: any) => {
-        if (e?.type === "down") arm()
+        // Defer: flipping useMouse mid-dispatch breaks OpenCode's own click
+        // handling (focus, panels). Let the event finish with tracking on.
+        if (e?.type === "down") setTimeout(arm, 0)
         return fn(e)
       }
       w.__keyup = true
