@@ -42,7 +42,9 @@ const ARM_WINDOW_MS = 300;
  * quiet while an arm window is active so it can't flip tracking on early. */
 const HEARTBEAT_MS = 600;
 
+const LOGGING = false;
 function log(msg: string): void {
+  if (!LOGGING) return;
   try {
     appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${msg}\n`);
   } catch {
@@ -55,7 +57,7 @@ function isTermux(): boolean {
 }
 
 export default function (pi: ExtensionAPI) {
-  try { writeFileSync(LOG_FILE, `--- extension load ${new Date().toISOString()} ---\n`); } catch {}
+  if (LOGGING) { try { writeFileSync(LOG_FILE, `--- extension load ${new Date().toISOString()} ---\n`); } catch {} }
   log(`extension loaded (TERMUX_VERSION=${process.env.TERMUX_VERSION ?? "unset"})`);
 
   let armTimer: NodeJS.Timeout | undefined;
