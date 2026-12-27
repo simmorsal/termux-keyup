@@ -24,7 +24,7 @@ is off. Both parts toggle capture off on trigger so Termux's own path shows the
 keyboard, and toggle back on shortly after:
 
 - **pi** writes the raw escape sequences (`\x1b[?1000l…` to the disable side)
-  straight to the tty, re-enables after ~300ms, and runs a heartbeat that
+  straight to the tty, re-enables after ~250ms, and runs a heartbeat that
   re-asserts tracking if a toggle ever lands out of order.
 - **OpenCode** flips its live `renderer.useMouse` property off for ~250ms —
   long enough for the tap's up-event to arrive (Termux then commits to showing
