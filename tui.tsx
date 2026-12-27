@@ -53,12 +53,29 @@ export default Plugin.define({
           for (const k of Object.keys(ml)) ml[k] = wrapFn(ml[k])
         }
       }
+      // The composer textarea: the tallest focusable node with a down handler,
+      // lowest on screen. Wrapping anything else makes every panel/sidebar
+      // click arm the window and eats the next tap.
+      let best: any = null
+      let bestScore = -1
       const walk = (n: any, d: number): void => {
         if (!n || d > 12) return
-        wrapNode(n)
+        const hasDown =
+          (n._mouseListeners && typeof n._mouseListeners.down === "function") ||
+          typeof n._mouseListener === "function"
+        if (n._focusable && hasDown) {
+          const y = n._screenY ?? 0
+          const h = typeof n._height === "number" ? n._height : 0
+          const score = y * 1000 + h
+          if (score > bestScore) {
+            bestScore = score
+            best = n
+          }
+        }
         for (const c of n._childrenInLayoutOrder ?? []) walk(c, d + 1)
       }
       walk(r.root, 0)
+      wrapNode(best)
     }, 300)
 
     context.keymap.layer(() => ({
