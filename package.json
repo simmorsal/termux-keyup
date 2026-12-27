@@ -1,6 +1,6 @@
 {
   "name": "termux-keyup",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pop Termux's soft keyboard when you click the prompt in pi or OpenCode on Android",
   "type": "module",
   "exports": {
