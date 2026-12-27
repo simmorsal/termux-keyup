@@ -36,7 +36,7 @@ export default Plugin.define({
     const wrapFn = (fn: any): any => {
       if (typeof fn !== "function" || fn.__keyup) return fn
       const w = (e: any) => {
-        arm()
+        if (e?.type === "down") arm()
         return fn(e)
       }
       w.__keyup = true
