@@ -14,6 +14,7 @@ pi install npm:termux-keyup
 
 ```bash
 opencode plugin add termux-keyup
+opencode service restart
 ```
 
 ## How it works
