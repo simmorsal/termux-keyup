@@ -25,30 +25,19 @@
 
 import { CustomEditor, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { appendFileSync, writeFileSync } from "node:fs";
 
-const LOG_FILE = "/data/data/com.termux/files/home/.pi/termux-keyboard.log";
 /** Mirror of pi-tui's ENABLE_BUTTON_MOTION_MOUSE, inverted. */
 const DISABLE_MOUSE = "\x1b[?1000l\x1b[?1002l\x1b[?1004l\x1b[?1006l";
 const ENABLE_MOUSE = "\x1b[?1000h\x1b[?1002h\x1b[?1004h\x1b[?1006h";
 /** How long tracking stays off after a click. Only needs to outlive the tap's
  * up-event (Termux commits to showing the keyboard then, via its own ~500ms
- * background timer); a longer window makes a rapid second tap land as a native
- * tap, whose toggle cancels the pending show. */
+ * background timer). Over SSH the tap's own up always arrives before the
+ * disable reaches the phone, so the keyboard opens on the next tap inside the
+ * window instead. */
 const ARM_WINDOW_MS = 250;
 /** Re-assert tracking on this cadence to recover from a late disable; stays
  * quiet while an arm window is active so it can't flip tracking on early. */
 const HEARTBEAT_MS = 600;
-
-const LOGGING = false;
-function log(msg: string): void {
-  if (!LOGGING) return;
-  try {
-    appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${msg}\n`);
-  } catch {
-    // logging must never break the TUI
-  }
-}
 
 function isTermux(): boolean {
   return process.env.TERMUX_VERSION !== undefined;
@@ -61,24 +50,28 @@ function isTermuxOrSsh(): boolean {
 }
 
 export default function (pi: ExtensionAPI) {
-  if (LOGGING) { try { writeFileSync(LOG_FILE, `--- extension load ${new Date().toISOString()} ---\n`); } catch {} }
-  log(`extension loaded (TERMUX_VERSION=${process.env.TERMUX_VERSION ?? "unset"})`);
-
   let armTimer: NodeJS.Timeout | undefined;
   let heartbeat: NodeJS.Timeout | undefined;
   let fullscreenMode = false;
 
   /** Drop mouse tracking so the next tap hits Termux's native keyboard path. */
+  let pulseTimer: NodeJS.Timeout | undefined;
   const arm = (): void => {
     if (!isTermuxOrSsh()) return;
     process.stdout.write(DISABLE_MOUSE);
-    log("arm: mouse tracking disabled");
+    // Re-assert the disable during the window: something in the render stream
+    // can clobber a single write before the phone acts on it.
+    if (pulseTimer) clearInterval(pulseTimer);
+    pulseTimer = setInterval(() => process.stdout.write(DISABLE_MOUSE), 100);
     if (armTimer) clearTimeout(armTimer);
     armTimer = setTimeout(() => {
       armTimer = undefined;
+      if (pulseTimer) {
+        clearInterval(pulseTimer);
+        pulseTimer = undefined;
+      }
       if (fullscreenMode) {
         process.stdout.write(ENABLE_MOUSE);
-        log("arm: mouse tracking re-enabled");
       }
     }, ARM_WINDOW_MS);
   };
@@ -89,13 +82,13 @@ export default function (pi: ExtensionAPI) {
       // Embed the working status in the editor's top border instead of the
       // standalone row above it.
       super(tui, theme, keybindings, { embedWorkingStatus: true });
-      log("editor: TermuxKeyboardEditor created (default editor wrapped)");
     }
 
     handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-      log(`mouse: ${event.type} button=${event.button} x=${event.x} y=${event.y}`);
       const result = super.handleMouse(event);
-      if (event.button === "left" && event.type === "click") arm();
+      // Arm on press, not click: the tracking-off window must open while the
+      // tap is still in flight so its up-event lands inside it.
+      if (event.button === "left" && event.type === "press") arm();
       return result;
     }
   }
@@ -105,14 +98,12 @@ export default function (pi: ExtensionAPI) {
    * transparent proxy that only adds the click-to-arm behavior.
    */
   function withKeyboardTrigger(inner: Component): Component {
-    log("editor: proxying existing editor component");
     return new Proxy(inner, {
       get(target, prop, receiver) {
         if (prop === "handleMouse") {
           return (event: TuiMouseEvent) => {
-            log(`mouse(proxy): ${event.type} button=${event.button} x=${event.x} y=${event.y}`);
             const result = (target as any).handleMouse?.(event);
-            if (event.button === "left" && event.type === "click") arm();
+            if (event.button === "left" && event.type === "press") arm();
             return result;
           };
         }
@@ -136,16 +127,12 @@ export default function (pi: ExtensionAPI) {
     } catch {
       fullscreenMode = true;
     }
-    log(`session_start: pid=${process.pid} mode=${ctx.mode} fullscreen=${fullscreenMode} isTermux=${isTermux()}`);
     if (ctx.mode !== "tui") return;
 
     const previous = ctx.ui.getEditorComponent();
-    log(`session_start: previous editor factory=${previous ? "yes" : "no (default)"}`);
     ctx.ui.setEditorComponent((tui: any, theme: any, keybindings: any) =>
       previous ? withKeyboardTrigger(previous(tui, theme, keybindings)) : new TermuxKeyboardEditor(tui, theme, keybindings)
     );
-
-    ctx.ui.notify("termux-keyboard: click the input area for the soft keyboard", "info");
 
     // Recovery heartbeat: if a disable ever lands after its re-enable (pi was
     // busy), tracking would stay off and clicks would stop reaching pi.
@@ -167,5 +154,4 @@ export default function (pi: ExtensionAPI) {
       armTimer = undefined;
     }
   });
-
 }

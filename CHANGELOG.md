@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.2] - 2026-12-31
+
+- pi: keyboard fix now works over SSH too — arming fires when `SSH_CONNECTION`
+  is set (the local terminal is Termux even when the process isn't); arm on
+  press instead of click; disable sequence pulsed during the window.
+- Dropped debug logging scaffolding and the startup notification.
+
+## [1.1.1] - 2026-12-27
+
+- npm description matches repo description.
+
 ## [1.1.0] - 2026-12-27
 
 - OpenCode: click the composer textarea or its padding box directly (no more

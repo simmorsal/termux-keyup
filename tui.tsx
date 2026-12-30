@@ -1,12 +1,11 @@
 import { Plugin } from "@opencode/plugin/tui"
-import { appendFileSync, writeFileSync } from "node:fs"
 
 /**
  * termux-keyup for OpenCode.
  *
  * OpenCode's TUI captures the mouse by default, and Termux only shows its
  * soft keyboard on tap when mouse capture is OFF. Flipping
- * `renderer.useMouse` off for ~600ms lets Termux's native tap-to-keyboard
+ * `renderer.useMouse` off for ~250ms lets Termux's native tap-to-keyboard
  * path fire, then back on restores normal click handling.
  *
  * The composer node itself has no mouse listeners (clicks bubble to the root
@@ -19,35 +18,20 @@ import { appendFileSync, writeFileSync } from "node:fs"
  * re-check tracking). A long window makes a second tap land as a native tap,
  * whose toggle cancels the pending show. */
 const WINDOW_MS = 250
-const LOG_FILE = "/data/data/com.termux/files/home/.opencode/termux-keyup.log"
-const LOGGING = false
-
-function log(msg: string): void {
-  if (!LOGGING) return
-  try {
-    appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${msg}\n`)
-  } catch {
-    // logging must never break the TUI
-  }
-}
 
 let arm: () => void = () => {}
 
 export default Plugin.define({
   id: "termux.keyup",
   async setup(context) {
-    if (LOGGING) { try { writeFileSync(LOG_FILE, `--- plugin load ${new Date().toISOString()} ---\n`) } catch {} }
-    log("setup start")
     let timer: ReturnType<typeof setTimeout> | undefined
 
     arm = (): void => {
-      log("ARM: useMouse off for " + WINDOW_MS + "ms")
       context.renderer.useMouse = false
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         context.renderer.useMouse = true
         timer = undefined
-        log("ARM window closed, useMouse back on")
       }, WINDOW_MS)
     }
 
@@ -87,10 +71,7 @@ export default Plugin.define({
         for (const c of n._childrenInLayoutOrder ?? []) walk(c, d + 1)
       }
       walk(r.root, 0)
-      if (!composer) {
-        log("scan: no focusable node found")
-        return
-      }
+      if (!composer) return
 
       // Region node: the composer's parent box when it is taller than the
       // textarea — the box includes the padding rows above/below the text,
@@ -111,10 +92,7 @@ export default Plugin.define({
         if (typeof owner._mouseListener === "function" || owner._mouseListeners?.down) break
         owner = owner.parent
       }
-      if (!owner) {
-        log("scan: no listener-owning ancestor")
-        return
-      }
+      if (!owner) return
 
       if (active?.owner === owner) {
         // Same owner: just refresh the live composer reference.
@@ -142,7 +120,6 @@ export default Plugin.define({
         if (typeof fn !== "function" || fn.__keyup) return fn
         const w = (e: any) => {
           if (e?.type === "down" && inRegion(e)) {
-            log(`composer-region click at y=${e.y}`)
             setTimeout(arm, 0)
           }
           return fn(e)
@@ -154,12 +131,6 @@ export default Plugin.define({
       if (origSingle) owner._mouseListener = wrap(origSingle)
       owner.__keyupWrapped = true
       active = { owner, origDown, origSingle, composerRef: composer }
-      log(
-        `wrapped ${owner.constructor?.name} down; composer=${composer.constructor?.name} ` +
-        `y=${composer._screenY ?? composer.y} self=${origSingle ? "yes" : "no"} map=${origDown ? "yes" : "no"}`
-      )
     }, 300)
-
-    log("setup done")
   },
 })
