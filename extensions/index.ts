@@ -54,6 +54,12 @@ function isTermux(): boolean {
   return process.env.TERMUX_VERSION !== undefined;
 }
 
+/** Over SSH this process isn't Termux, but the local terminal usually is —
+ * the tracking toggle still reaches it, so arming stays meaningful. */
+function isTermuxOrSsh(): boolean {
+  return isTermux() || process.env.SSH_CONNECTION !== undefined;
+}
+
 export default function (pi: ExtensionAPI) {
   if (LOGGING) { try { writeFileSync(LOG_FILE, `--- extension load ${new Date().toISOString()} ---\n`); } catch {} }
   log(`extension loaded (TERMUX_VERSION=${process.env.TERMUX_VERSION ?? "unset"})`);
@@ -64,7 +70,7 @@ export default function (pi: ExtensionAPI) {
 
   /** Drop mouse tracking so the next tap hits Termux's native keyboard path. */
   const arm = (): void => {
-    if (!isTermux()) return;
+    if (!isTermuxOrSsh()) return;
     process.stdout.write(DISABLE_MOUSE);
     log("arm: mouse tracking disabled");
     if (armTimer) clearTimeout(armTimer);
@@ -131,7 +137,7 @@ export default function (pi: ExtensionAPI) {
       fullscreenMode = true;
     }
     log(`session_start: pid=${process.pid} mode=${ctx.mode} fullscreen=${fullscreenMode} isTermux=${isTermux()}`);
-    if (ctx.mode !== "tui" || !isTermux()) return;
+    if (ctx.mode !== "tui") return;
 
     const previous = ctx.ui.getEditorComponent();
     log(`session_start: previous editor factory=${previous ? "yes" : "no (default)"}`);
