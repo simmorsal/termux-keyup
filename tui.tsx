@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { execFileSync } from "node:child_process"
 
 /**
  * termux-keyup for OpenCode.
@@ -19,6 +20,27 @@ import { Plugin } from "@opencode/plugin/tui"
  * whose toggle cancels the pending show. */
 const WINDOW_MS = 250
 
+/** Inside tmux, tmux itself owns the outer terminal's mouse reporting and
+ * ignores the pane app's tracking toggles, so the pane's `?1000l` never
+ * reaches Termux. Also flip tmux's own mouse mode for the window's duration. */
+const tmuxActive = process.env.TMUX !== undefined
+let tmuxMousePrev: string | undefined
+if (tmuxActive) {
+  try {
+    tmuxMousePrev = execFileSync("tmux", ["show-options", "-pv", "mouse"], { encoding: "utf8" }).trim() || "off"
+  } catch {
+    tmuxMousePrev = undefined
+  }
+}
+const setTmuxMouse = (value: string): void => {
+  if (!tmuxMousePrev) return
+  try {
+    execFileSync("tmux", ["set", "-p", "mouse", value])
+  } catch {
+    // tmux mouse handling must never break the TUI
+  }
+}
+
 let arm: () => void = () => {}
 
 export default Plugin.define({
@@ -28,9 +50,11 @@ export default Plugin.define({
 
     arm = (): void => {
       context.renderer.useMouse = false
+      setTmuxMouse("off")
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         context.renderer.useMouse = true
+        setTmuxMouse(tmuxMousePrev ?? "on")
         timer = undefined
       }, WINDOW_MS)
     }

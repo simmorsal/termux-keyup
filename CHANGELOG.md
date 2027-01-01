@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3] - 2027-01-01
+
+- tmux: both plugins now flip tmux's own pane mouse mode off during the arm
+  window and back after. With tmux `mouse on`, tmux owns the outer terminal's
+  mouse reporting and ignores the pane app's tracking toggles, so clicks never
+  reached Termux's native tap-to-keyboard path.
+
 ## [1.1.2] - 2026-12-31
 
 - pi: keyboard fix now works over SSH too — arming fires when `SSH_CONNECTION`

@@ -25,6 +25,7 @@
 
 import { CustomEditor, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { execFileSync } from "node:child_process";
 
 /** Mirror of pi-tui's ENABLE_BUTTON_MOTION_MOUSE, inverted. */
 const DISABLE_MOUSE = "\x1b[?1000l\x1b[?1002l\x1b[?1004l\x1b[?1006l";
@@ -38,6 +39,27 @@ const ARM_WINDOW_MS = 250;
 /** Re-assert tracking on this cadence to recover from a late disable; stays
  * quiet while an arm window is active so it can't flip tracking on early. */
 const HEARTBEAT_MS = 600;
+
+/** Inside tmux, tmux itself owns the outer terminal's mouse reporting and
+ * ignores the pane app's tracking toggles, so the pane's `?1000l` never
+ * reaches Termux. Also flip tmux's own mouse mode for the window's duration. */
+const tmuxActive = process.env.TMUX !== undefined;
+let tmuxMousePrev: string | undefined;
+if (tmuxActive) {
+  try {
+    tmuxMousePrev = execFileSync("tmux", ["show-options", "-pv", "mouse"], { encoding: "utf8" }).trim() || "off";
+  } catch {
+    tmuxMousePrev = undefined;
+  }
+}
+const setTmuxMouse = (value: string): void => {
+  if (!tmuxMousePrev) return;
+  try {
+    execFileSync("tmux", ["set", "-p", "mouse", value]);
+  } catch {
+    // tmux mouse handling must never break the TUI
+  }
+};
 
 function isTermux(): boolean {
   return process.env.TERMUX_VERSION !== undefined;
@@ -59,6 +81,7 @@ export default function (pi: ExtensionAPI) {
   const arm = (): void => {
     if (!isTermuxOrSsh()) return;
     process.stdout.write(DISABLE_MOUSE);
+    setTmuxMouse("off");
     // Re-assert the disable during the window: something in the render stream
     // can clobber a single write before the phone acts on it.
     if (pulseTimer) clearInterval(pulseTimer);
@@ -73,6 +96,7 @@ export default function (pi: ExtensionAPI) {
       if (fullscreenMode) {
         process.stdout.write(ENABLE_MOUSE);
       }
+      setTmuxMouse(tmuxMousePrev ?? "on");
     }, ARM_WINDOW_MS);
   };
 
